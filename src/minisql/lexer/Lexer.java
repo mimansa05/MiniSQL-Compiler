@@ -2,10 +2,12 @@
 package minisql.lexer;
 
 import java.util.*;
+import minisql.error.ErrorReporter;
 
 public class Lexer {
 
     private final String source;
+    private final ErrorReporter errorReporter;
 
     private final List<Token> tokens = new ArrayList<>();
 
@@ -17,7 +19,12 @@ public class Lexer {
     private int startColumn = 1;
 
     public Lexer(String source) {
+        this(source, null);
+    }
+
+    public Lexer(String source, ErrorReporter errorReporter) {
         this.source = source;
+        this.errorReporter = errorReporter;
     }
 
     // Main function: scans the complete source
@@ -307,11 +314,14 @@ public class Lexer {
     }
 
     private void error(String message) {
-
-        System.out.println(
-            "Lexical Error: " + message +
-            " at line " + line +
-            ", column " + startColumn
-        );
+        if (errorReporter != null) {
+            errorReporter.reportLexical(message, line, startColumn);
+        } else {
+            System.out.println(
+                "Lexical Error: " + message +
+                " at line " + line +
+                ", column " + startColumn
+            );
+        }
     }
 }
