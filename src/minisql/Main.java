@@ -1,6 +1,7 @@
 package minisql;
 
 import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import minisql.ast.ColumnDef;
@@ -19,14 +20,22 @@ import minisql.semantic.SemanticAnalyzer;
 import minisql.semantic.ValidatedProgram;
 import minisql.symboltable.DataType;
 import minisql.symboltable.SymbolTable;
+import minisql.intermediate.TACGenerator;
+import minisql.intermediate.TACInstruction;
+import minisql.optimization.CodeOptimizer;
+import minisql.target.TargetCodeGenerator;
+import minisql.ast.Assignment;
+import minisql.ast.UpdateStmt;
+import minisql.ast.DeleteStmt;
 
 public class Main {
 
     public static void main(String[] args) {
-        runValidDemo();
-        System.out.println();
-        runInvalidSemanticDemo();
-    }
+    runValidDemo();
+    System.out.println();
+    runInvalidSemanticDemo();
+    runOptimizationDemo();
+}
 
     private static void runValidDemo() {
         String input =
@@ -67,7 +76,32 @@ public class Main {
                                 RelOp.GREATER_THAN,
                                 new LiteralExpr(80, DataType.INT, 3, 47),
                                 3, 45),
-                        3, 1)
+                        3, 1
+                ),
+                new UpdateStmt(
+                        "Students",
+                        Arrays.asList(
+                                new Assignment(
+                                        "marks",
+                                        new LiteralExpr(95, DataType.INT, 4, 25),
+                                        4, 20)
+                        ),
+                        new Condition(
+                                new IdentifierExpr("id", 4, 39),
+                                RelOp.EQUAL,
+                                new LiteralExpr(1, DataType.INT, 4, 44),
+                                4, 42),
+                        4, 1
+                ),
+                new DeleteStmt(
+                        "Students",
+                        new Condition(
+                                new IdentifierExpr("id", 5, 30),
+                                RelOp.EQUAL,
+                                new LiteralExpr(1, DataType.INT, 5, 35),
+                                5, 33),
+                        5, 1
+                )
         ));
 
         // Phase 3: Semantic Analysis + Symbol Table
@@ -81,6 +115,21 @@ public class Main {
             System.out.println("Semantic validation: PASSED (valid=" + validated.isValid() + ")");
             System.out.println("Symbol Table:");
             System.out.println(symbolTable.formatTable());
+
+            List<TACInstruction> tac = new TACGenerator().generate(validated);
+            List<TACInstruction> optimized = new CodeOptimizer().optimize(tac);
+            System.out.println("TAC:");
+            for (TACInstruction instruction : tac) {
+                System.out.println("  " + instruction);
+            }
+            System.out.println("Optimized TAC:");
+            for (TACInstruction instruction : optimized) {
+                System.out.println("  " + instruction);
+            }
+            System.out.println("Target Code:");
+            for (String instruction : new TargetCodeGenerator().generate(optimized)) {
+                System.out.println("  " + instruction);
+            }
         }
     }
 
@@ -113,5 +162,27 @@ public class Main {
         SemanticAnalyzer semanticAnalyzer = new SemanticAnalyzer(new SymbolTable(), reporter);
         semanticAnalyzer.analyze(ast);
         reporter.printAll();
+    }
+    private static void runOptimizationDemo() {
+        System.out.println("\n=== Demo 3: Code Optimization ===");
+    
+        List<TACInstruction> tac = new ArrayList<>();
+    
+        tac.add(new TACInstruction("+", "10", "20", "t1"));
+        tac.add(new TACInstruction("*", "t1", "2", "t2"));
+        tac.add(new TACInstruction("ASSIGN", "t2", "", "result"));
+    
+        CodeOptimizer optimizer = new CodeOptimizer();
+        List<TACInstruction> optimized = optimizer.optimize(tac);
+    
+        System.out.println("Before Optimization:");
+        for (TACInstruction i : tac) {
+            System.out.println("  " + i);
+        }
+    
+        System.out.println("After Optimization:");
+        for (TACInstruction i : optimized) {
+            System.out.println("  " + i);
+        }
     }
 }
