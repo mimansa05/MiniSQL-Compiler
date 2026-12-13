@@ -153,8 +153,10 @@ export function HeroBanner({
             onClick={() => onNavigate("spec")}
             title="Java backend connected without modifications"
           >
-            <span className="profile-avatar">JVM</span>
-            <span>{health?.ok ? "Java Backend" : "Checking..."}</span>
+            <span className="profile-avatar">
+              {health?.staticFallback ? "JS" : "JVM"}
+            </span>
+            <span>{health?.backend ? (health.staticFallback ? "Browser Engine" : "Java Backend") : "Checking..."}</span>
             <ChevronDown size={14} color="#64748B" />
           </button>
         </div>
