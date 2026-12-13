@@ -1,0 +1,48 @@
+Test I6: Several syntax errors reported in one run (panic-mode recovery)
+Source file: testcases/invalid/i6_syntax_error_recovery.sql
+
+=== PHASE 1: LEXICAL ANALYSIS - TOKENS (36) ===
+  LINE:COL  TYPE                 LEXEME
+  7:1       INSERT               INSERT
+  7:8       IDENTIFIER           Students
+  7:17      VALUES               VALUES
+  7:24      LEFT_PAREN           (
+  7:25      INTEGER_LITERAL      1
+  7:26      COMMA                ,
+  7:28      STRING_LITERAL       'Aman'
+  7:34      RIGHT_PAREN          )
+  7:35      SEMICOLON            ;
+  8:1       CREATE               CREATE
+  8:8       TABLE                TABLE
+  8:14      IDENTIFIER           Teachers
+  8:23      LEFT_PAREN           (
+  8:24      IDENTIFIER           id
+  8:27      INT                  INT
+  8:30      COMMA                ,
+  8:32      IDENTIFIER           name
+  8:36      RIGHT_PAREN          )
+  8:37      SEMICOLON            ;
+  9:1       SELECT               SELECT
+  9:8       IDENTIFIER           id
+  9:11      FROM                 FROM
+  9:16      IDENTIFIER           Teachers
+  9:25      WHERE                WHERE
+  9:31      IDENTIFIER           id
+  9:34      EQUAL                =
+  9:36      INTEGER_LITERAL      1
+  10:1      DELETE               DELETE
+  10:8      FROM                 FROM
+  10:13     IDENTIFIER           Teachers
+  10:22     WHERE                WHERE
+  10:28     IDENTIFIER           id
+  10:31     EQUAL                =
+  10:33     INTEGER_LITERAL      2
+  10:34     SEMICOLON            ;
+  11:1      EOF                  <end of input>
+
+=== ERRORS ===
+  Syntax error: expected 'INTO' after INSERT, but found 'Students' at line 7, column 8.
+  Syntax error: expected a data type (INT, FLOAT, TEXT or BOOLEAN) for column 'name', but found ')' at line 8, column 36.
+  Syntax error: expected ';' at the end of SELECT statement, but found 'DELETE' at line 10, column 1.
+
+Compilation FAILED during syntax analysis (3 error(s)).

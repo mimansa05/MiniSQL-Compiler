@@ -1,0 +1,150 @@
+Test V2: Valid INSERT with matching value count and types (INT widens to FLOAT)
+Source file: testcases/valid/v2_insert.sql
+
+=== PHASE 1: LEXICAL ANALYSIS - TOKENS (62) ===
+  LINE:COL  TYPE                 LEXEME
+  4:1       CREATE               CREATE
+  4:8       TABLE                TABLE
+  4:14      IDENTIFIER           Students
+  4:23      LEFT_PAREN           (
+  4:24      IDENTIFIER           id
+  4:27      INT                  INT
+  4:30      COMMA                ,
+  4:32      IDENTIFIER           name
+  4:37      TEXT                 TEXT
+  4:41      COMMA                ,
+  4:43      IDENTIFIER           gpa
+  4:47      FLOAT                FLOAT
+  4:52      COMMA                ,
+  4:54      IDENTIFIER           active
+  4:61      BOOLEAN              BOOLEAN
+  4:68      RIGHT_PAREN          )
+  4:69      SEMICOLON            ;
+  6:1       INSERT               INSERT
+  6:8       INTO                 INTO
+  6:13      IDENTIFIER           Students
+  6:22      VALUES               VALUES
+  6:29      LEFT_PAREN           (
+  6:30      INTEGER_LITERAL      1
+  6:31      COMMA                ,
+  6:33      STRING_LITERAL       'Aman'
+  6:39      COMMA                ,
+  6:41      FLOAT_LITERAL        8.5
+  6:44      COMMA                ,
+  6:46      TRUE                 TRUE
+  6:50      RIGHT_PAREN          )
+  6:51      SEMICOLON            ;
+  7:1       INSERT               INSERT
+  7:8       INTO                 INTO
+  7:13      IDENTIFIER           Students
+  7:22      VALUES               VALUES
+  7:29      LEFT_PAREN           (
+  7:30      INTEGER_LITERAL      2
+  7:31      COMMA                ,
+  7:33      STRING_LITERAL       'Riya'
+  7:39      COMMA                ,
+  7:41      INTEGER_LITERAL      9
+  7:42      COMMA                ,
+  7:44      FALSE                FALSE
+  7:49      RIGHT_PAREN          )
+  7:50      SEMICOLON            ;
+  8:1       INSERT               INSERT
+  8:8       INTO                 INTO
+  8:13      IDENTIFIER           Students
+  8:22      VALUES               VALUES
+  8:29      LEFT_PAREN           (
+  8:30      MINUS                -
+  8:31      INTEGER_LITERAL      3
+  8:32      COMMA                ,
+  8:34      STRING_LITERAL       'Kabir'
+  8:41      COMMA                ,
+  8:43      MINUS                -
+  8:44      FLOAT_LITERAL        7.25
+  8:48      COMMA                ,
+  8:50      TRUE                 TRUE
+  8:54      RIGHT_PAREN          )
+  8:55      SEMICOLON            ;
+  9:1       EOF                  <end of input>
+
+=== PHASE 2: SYNTAX ANALYSIS - ABSTRACT SYNTAX TREE ===
+  Program
+    CreateTable Students
+      Column id : INT
+      Column name : TEXT
+      Column gpa : FLOAT
+      Column active : BOOLEAN
+    Insert Students
+      Values
+        Literal 1 : INT
+        Literal 'Aman' : TEXT
+        Literal 8.5 : FLOAT
+        Literal TRUE : BOOLEAN
+    Insert Students
+      Values
+        Literal 2 : INT
+        Literal 'Riya' : TEXT
+        Literal 9 : INT
+        Literal FALSE : BOOLEAN
+    Insert Students
+      Values
+        Literal -3 : INT
+        Literal 'Kabir' : TEXT
+        Literal -7.25 : FLOAT
+        Literal TRUE : BOOLEAN
+
+=== PHASE 3: SEMANTIC ANALYSIS - PASSED. SYMBOL TABLE ===
+  +------------------+------------------+----------+----------+------------------+
+  | Table            | Column           | Type     | Position | Scope            |
+  +------------------+------------------+----------+----------+------------------+
+  | Students         | id               | INT      | 0        | Students         |
+  | Students         | name             | TEXT     | 1        | Students         |
+  | Students         | gpa              | FLOAT    | 2        | Students         |
+  | Students         | active           | BOOLEAN  | 3        | Students         |
+  +------------------+------------------+----------+----------+------------------+
+
+=== PHASE 4: INTERMEDIATE CODE (THREE-ADDRESS CODE) ===
+    1  CREATE_TABLE Students
+    2  COLUMN id, INT -> Students
+    3  COLUMN name, TEXT -> Students
+    4  COLUMN gpa, FLOAT -> Students
+    5  COLUMN active, BOOLEAN -> Students
+    6  INSERT Students, 1, 'Aman', 8.5, TRUE
+    7  INSERT Students, 2, 'Riya', 9, FALSE
+    8  INSERT Students, -3, 'Kabir', -7.25, TRUE
+
+=== PHASE 5: OPTIMIZED TAC (8 -> 8 instructions) ===
+    1  CREATE_TABLE Students
+    2  COLUMN id, INT -> Students
+    3  COLUMN name, TEXT -> Students
+    4  COLUMN gpa, FLOAT -> Students
+    5  COLUMN active, BOOLEAN -> Students
+    6  INSERT Students, 1, 'Aman', 8.5, TRUE
+    7  INSERT Students, 2, 'Riya', 9, FALSE
+    8  INSERT Students, -3, 'Kabir', -7.25, TRUE
+
+  Optimizations applied:
+    (none - no constant expressions, copies or dead code found)
+
+=== PHASE 6: TARGET CODE (STACK MACHINE) ===
+    1  CREATE_TABLE Students
+    2  DEFINE_COLUMN Students.id INT
+    3  DEFINE_COLUMN Students.name TEXT
+    4  DEFINE_COLUMN Students.gpa FLOAT
+    5  DEFINE_COLUMN Students.active BOOLEAN
+    6  PUSH_INT 1
+    7  PUSH_STR 'Aman'
+    8  PUSH_FLOAT 8.5
+    9  PUSH_BOOL TRUE
+   10  INSERT_ROW Students 4
+   11  PUSH_INT 2
+   12  PUSH_STR 'Riya'
+   13  PUSH_INT 9
+   14  PUSH_BOOL FALSE
+   15  INSERT_ROW Students 4
+   16  PUSH_INT -3
+   17  PUSH_STR 'Kabir'
+   18  PUSH_FLOAT -7.25
+   19  PUSH_BOOL TRUE
+   20  INSERT_ROW Students 4
+
+Compilation SUCCEEDED.

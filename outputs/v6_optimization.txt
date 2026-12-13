@@ -1,0 +1,268 @@
+Test V6: Optimization showcase: folding, algebraic simplification, copy propagation, dead code
+Source file: testcases/valid/v6_optimization.sql
+
+=== PHASE 1: LEXICAL ANALYSIS - TOKENS (83) ===
+  LINE:COL  TYPE                 LEXEME
+  4:1       CREATE               CREATE
+  4:8       TABLE                TABLE
+  4:14      IDENTIFIER           Products
+  4:23      LEFT_PAREN           (
+  4:24      IDENTIFIER           id
+  4:27      INT                  INT
+  4:30      COMMA                ,
+  4:32      IDENTIFIER           price
+  4:38      FLOAT                FLOAT
+  4:43      COMMA                ,
+  4:45      IDENTIFIER           stock
+  4:51      INT                  INT
+  4:54      RIGHT_PAREN          )
+  4:55      SEMICOLON            ;
+  6:1       INSERT               INSERT
+  6:8       INTO                 INTO
+  6:13      IDENTIFIER           Products
+  6:22      VALUES               VALUES
+  6:29      LEFT_PAREN           (
+  6:30      INTEGER_LITERAL      1
+  6:31      COMMA                ,
+  6:33      FLOAT_LITERAL        2.5
+  6:37      MULTIPLY             *
+  6:39      INTEGER_LITERAL      4
+  6:40      COMMA                ,
+  6:42      INTEGER_LITERAL      10
+  6:45      MULTIPLY             *
+  6:47      INTEGER_LITERAL      3
+  6:49      MINUS                -
+  6:51      INTEGER_LITERAL      5
+  6:52      RIGHT_PAREN          )
+  6:53      SEMICOLON            ;
+  7:1       SELECT               SELECT
+  7:8       IDENTIFIER           id
+  7:11      FROM                 FROM
+  7:16      IDENTIFIER           Products
+  7:25      WHERE                WHERE
+  7:31      IDENTIFIER           stock
+  7:37      MULTIPLY             *
+  7:39      INTEGER_LITERAL      1
+  7:41      GREATER_THAN_EQUAL   >=
+  7:44      LEFT_PAREN           (
+  7:45      INTEGER_LITERAL      2
+  7:47      PLUS                 +
+  7:49      INTEGER_LITERAL      3
+  7:50      RIGHT_PAREN          )
+  7:52      MULTIPLY             *
+  7:54      INTEGER_LITERAL      4
+  7:55      SEMICOLON            ;
+  8:1       UPDATE               UPDATE
+  8:8       IDENTIFIER           Products
+  8:17      SET                  SET
+  8:21      IDENTIFIER           price
+  8:27      EQUAL                =
+  8:29      IDENTIFIER           price
+  8:35      PLUS                 +
+  8:37      INTEGER_LITERAL      0
+  8:39      WHERE                WHERE
+  8:45      IDENTIFIER           id
+  8:48      EQUAL                =
+  8:50      MINUS                -
+  8:51      LEFT_PAREN           (
+  8:52      INTEGER_LITERAL      5
+  8:54      MINUS                -
+  8:56      INTEGER_LITERAL      6
+  8:57      RIGHT_PAREN          )
+  8:58      SEMICOLON            ;
+  9:1       UPDATE               UPDATE
+  9:8       IDENTIFIER           Products
+  9:17      SET                  SET
+  9:21      IDENTIFIER           stock
+  9:27      EQUAL                =
+  9:29      IDENTIFIER           stock
+  9:35      DIVIDE               /
+  9:37      INTEGER_LITERAL      2
+  9:39      WHERE                WHERE
+  9:45      IDENTIFIER           id
+  9:48      EQUAL                =
+  9:50      INTEGER_LITERAL      7
+  9:52      DIVIDE               /
+  9:54      INTEGER_LITERAL      2
+  9:55      SEMICOLON            ;
+  10:1      EOF                  <end of input>
+
+=== PHASE 2: SYNTAX ANALYSIS - ABSTRACT SYNTAX TREE ===
+  Program
+    CreateTable Products
+      Column id : INT
+      Column price : FLOAT
+      Column stock : INT
+    Insert Products
+      Values
+        Literal 1 : INT
+        BinaryOp *
+          Literal 2.5 : FLOAT
+          Literal 4 : INT
+        BinaryOp -
+          BinaryOp *
+            Literal 10 : INT
+            Literal 3 : INT
+          Literal 5 : INT
+    Select
+      Columns id
+      From Products
+      Where
+        Compare >=
+          BinaryOp *
+            Column stock
+            Literal 1 : INT
+          BinaryOp *
+            BinaryOp +
+              Literal 2 : INT
+              Literal 3 : INT
+            Literal 4 : INT
+    Update Products
+      Set price
+        BinaryOp +
+          Column price
+          Literal 0 : INT
+      Where
+        Compare =
+          Column id
+          UnaryOp -
+            BinaryOp -
+              Literal 5 : INT
+              Literal 6 : INT
+    Update Products
+      Set stock
+        BinaryOp /
+          Column stock
+          Literal 2 : INT
+      Where
+        Compare =
+          Column id
+          BinaryOp /
+            Literal 7 : INT
+            Literal 2 : INT
+
+=== PHASE 3: SEMANTIC ANALYSIS - PASSED. SYMBOL TABLE ===
+  +------------------+------------------+----------+----------+------------------+
+  | Table            | Column           | Type     | Position | Scope            |
+  +------------------+------------------+----------+----------+------------------+
+  | Products         | id               | INT      | 0        | Products         |
+  | Products         | price            | FLOAT    | 1        | Products         |
+  | Products         | stock            | INT      | 2        | Products         |
+  +------------------+------------------+----------+----------+------------------+
+
+=== PHASE 4: INTERMEDIATE CODE (THREE-ADDRESS CODE) ===
+    1  CREATE_TABLE Products
+    2  COLUMN id, INT -> Products
+    3  COLUMN price, FLOAT -> Products
+    4  COLUMN stock, INT -> Products
+    5  t1 = 2.5 * 4
+    6  t2 = 10 * 3
+    7  t3 = t2 - 5
+    8  INSERT Products, 1, t1, t3
+    9  t4 = SCAN Products
+   10  t5 = stock * 1
+   11  t6 = 2 + 3
+   12  t7 = t6 * 4
+   13  t8 = FILTER t4, t5 >= t7
+   14  t9 = PROJECT t8, [id]
+   15  RETURN t9
+   16  t10 = SCAN Products
+   17  t11 = 5 - 6
+   18  t12 = NEG t11
+   19  t13 = FILTER t10, id = t12
+   20  t14 = price + 0
+   21  SET price = t14
+   22  UPDATE Products, t13
+   23  t15 = SCAN Products
+   24  t16 = 7 / 2
+   25  t17 = FILTER t15, id = t16
+   26  t18 = stock / 2
+   27  SET stock = t18
+   28  UPDATE Products, t17
+
+=== PHASE 5: OPTIMIZED TAC (28 -> 18 instructions) ===
+    1  CREATE_TABLE Products
+    2  COLUMN id, INT -> Products
+    3  COLUMN price, FLOAT -> Products
+    4  COLUMN stock, INT -> Products
+    5  INSERT Products, 1, 10.0, 25
+    6  t4 = SCAN Products
+    7  t8 = FILTER t4, stock >= 20
+    8  t9 = PROJECT t8, [id]
+    9  RETURN t9
+   10  t10 = SCAN Products
+   11  t13 = FILTER t10, id = 1
+   12  SET price = price
+   13  UPDATE Products, t13
+   14  t15 = SCAN Products
+   15  t17 = FILTER t15, id = 3
+   16  t18 = stock / 2
+   17  SET stock = t18
+   18  UPDATE Products, t17
+
+  Optimizations applied:
+    - Constant folding: t1 = 2.5 * 4  =>  t1 = 10.0
+    - Constant folding: t2 = 10 * 3  =>  t2 = 30
+    - Constant propagation: in 't3 = t2 - 5', t2  =>  30
+    - Constant folding: t3 = 30 - 5  =>  t3 = 25
+    - Constant propagation: in 'INSERT Products, 1, t1, t3', 1, t1, t3  =>  1, 10.0, 25
+    - Algebraic simplification: t5 = stock * 1  =>  t5 = stock
+    - Constant folding: t6 = 2 + 3  =>  t6 = 5
+    - Constant propagation: in 't7 = t6 * 4', t6  =>  5
+    - Constant folding: t7 = 5 * 4  =>  t7 = 20
+    - Constant propagation: in 't8 = FILTER t4, t5 >= t7', t5 >= t7  =>  t5 >= 20
+    - Copy propagation: in 't8 = FILTER t4, t5 >= t7', t5 >= 20  =>  stock >= 20
+    - Constant folding: t11 = 5 - 6  =>  t11 = -1
+    - Constant propagation: in 't12 = NEG t11', t11  =>  -1
+    - Constant folding: t12 = NEG -1  =>  t12 = 1
+    - Constant propagation: in 't13 = FILTER t10, id = t12', id = t12  =>  id = 1
+    - Algebraic simplification: t14 = price + 0  =>  t14 = price
+    - Copy propagation: in 'SET price = t14', t14  =>  price
+    - Constant folding: t16 = 7 / 2  =>  t16 = 3
+    - Constant propagation: in 't17 = FILTER t15, id = t16', id = t16  =>  id = 3
+    - Dead-code elimination: removed 't1 = 10.0' (t1 is never used)
+    - Dead-code elimination: removed 't2 = 30' (t2 is never used)
+    - Dead-code elimination: removed 't3 = 25' (t3 is never used)
+    - Dead-code elimination: removed 't5 = stock' (t5 is never used)
+    - Dead-code elimination: removed 't6 = 5' (t6 is never used)
+    - Dead-code elimination: removed 't7 = 20' (t7 is never used)
+    - Dead-code elimination: removed 't11 = -1' (t11 is never used)
+    - Dead-code elimination: removed 't12 = 1' (t12 is never used)
+    - Dead-code elimination: removed 't14 = price' (t14 is never used)
+    - Dead-code elimination: removed 't16 = 3' (t16 is never used)
+
+=== PHASE 6: TARGET CODE (STACK MACHINE) ===
+    1  CREATE_TABLE Products
+    2  DEFINE_COLUMN Products.id INT
+    3  DEFINE_COLUMN Products.price FLOAT
+    4  DEFINE_COLUMN Products.stock INT
+    5  PUSH_INT 1
+    6  PUSH_FLOAT 10.0
+    7  PUSH_INT 25
+    8  INSERT_ROW Products 3
+    9  LOAD_TABLE Products
+   10  PUSH_COL stock
+   11  PUSH_INT 20
+   12  FILTER_GE
+   13  PROJECT id
+   14  RETURN
+   15  LOAD_TABLE Products
+   16  PUSH_COL id
+   17  PUSH_INT 1
+   18  FILTER_EQ
+   19  PUSH_COL price
+   20  SET_COL price
+   21  UPDATE_ROWS Products
+   22  LOAD_TABLE Products
+   23  PUSH_COL id
+   24  PUSH_INT 3
+   25  FILTER_EQ
+   26  PUSH_COL stock
+   27  PUSH_INT 2
+   28  DIV
+   29  STORE t18
+   30  LOAD t18
+   31  SET_COL stock
+   32  UPDATE_ROWS Products
+
+Compilation SUCCEEDED.

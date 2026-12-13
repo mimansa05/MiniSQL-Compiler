@@ -2,7 +2,7 @@
 
 **Project:** MiniSQL Compiler  
 **Role:** Member 2 — Semantic Analysis, Symbol Table, and Error Handling  
-**Reference:** [Compiler_Design_MiniSQL_Project_Plan.pdf](../../Compiler_Design_MiniSQL_Project_Plan.pdf) (Section 8) & [language_specifictaion.md](language_specifictaion.md)
+**Reference:** [Compiler_Design_MiniSQL_Project_Plan.pdf](../../Compiler_Design_MiniSQL_Project_Plan.pdf) (Section 8) & [language_specification.md](language_specification.md)
 
 ---
 

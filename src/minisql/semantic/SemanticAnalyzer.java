@@ -108,8 +108,22 @@ public class SemanticAnalyzer {
             return;
         }
 
+        if (isReservedName(tableName)) {
+            errorReporter.reportSemantic(
+                    "Table name '" + tableName + "' is reserved for compiler temporaries (t1, t2, ...)",
+                    stmt.getLine(),
+                    stmt.getColumn());
+        }
+
         TableSymbol table = new TableSymbol(tableName, stmt.getLine(), stmt.getColumn());
         for (ColumnDef col : columns) {
+            if (isReservedName(col.getColumnName())) {
+                errorReporter.reportSemantic(
+                        "Column name '" + col.getColumnName()
+                                + "' is reserved for compiler temporaries (t1, t2, ...)",
+                        col.getLine(),
+                        col.getColumn());
+            }
             boolean added = table.addColumn(
                     col.getColumnName(),
                     col.getDataType(),
@@ -123,6 +137,11 @@ public class SemanticAnalyzer {
             }
         }
         symbolTable.declareTable(table);
+    }
+
+    /** Names of the form t&lt;digits&gt; are reserved for TAC temporaries. */
+    private static boolean isReservedName(String name) {
+        return name != null && name.matches("t\\d+");
     }
 
     private void analyzeInsert(InsertStmt stmt) {

@@ -17,6 +17,7 @@ public class Lexer {
     private int line = 1;
     private int column = 1;
     private int startColumn = 1;
+    private int startLine = 1;
 
     public Lexer(String source) {
         this(source, null);
@@ -34,6 +35,7 @@ public class Lexer {
 
             start = current;
             startColumn = column;
+            startLine = line;
 
             scanToken();
         }
@@ -101,7 +103,7 @@ public class Lexer {
                 if (match('=')) {
                     addToken(TokenType.NOT_EQUAL);
                 } else {
-                    error("Unexpected character '!'");
+                    error("invalid character '!' (did you mean '!='?)");
                 }
                 break;
 
@@ -142,7 +144,7 @@ public class Lexer {
                 }
 
                 else {
-                    error("Invalid character: " + c);
+                    error("invalid character '" + c + "'");
                 }
 
                 break;
@@ -229,7 +231,7 @@ public class Lexer {
         }
 
         if (isAtEnd()) {
-            error("Unterminated string");
+            error("unterminated string literal");
             return;
         }
 
@@ -246,7 +248,7 @@ public class Lexer {
         tokens.add(new Token(
             type,
             value,
-            line,
+            startLine,
             startColumn
         ));
     }
@@ -315,11 +317,11 @@ public class Lexer {
 
     private void error(String message) {
         if (errorReporter != null) {
-            errorReporter.reportLexical(message, line, startColumn);
+            errorReporter.reportLexical(message, startLine, startColumn);
         } else {
             System.out.println(
                 "Lexical Error: " + message +
-                " at line " + line +
+                " at line " + startLine +
                 ", column " + startColumn
             );
         }

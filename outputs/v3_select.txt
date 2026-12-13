@@ -1,0 +1,95 @@
+Test V3: Valid SELECT of named columns and SELECT * from a declared table
+Source file: testcases/valid/v3_select.sql
+
+=== PHASE 1: LEXICAL ANALYSIS - TOKENS (27) ===
+  LINE:COL  TYPE                 LEXEME
+  4:1       CREATE               CREATE
+  4:8       TABLE                TABLE
+  4:14      IDENTIFIER           Students
+  4:23      LEFT_PAREN           (
+  4:24      IDENTIFIER           id
+  4:27      INT                  INT
+  4:30      COMMA                ,
+  4:32      IDENTIFIER           name
+  4:37      TEXT                 TEXT
+  4:41      COMMA                ,
+  4:43      IDENTIFIER           marks
+  4:49      INT                  INT
+  4:52      RIGHT_PAREN          )
+  4:53      SEMICOLON            ;
+  6:1       SELECT               SELECT
+  6:8       IDENTIFIER           name
+  6:12      COMMA                ,
+  6:14      IDENTIFIER           marks
+  6:20      FROM                 FROM
+  6:25      IDENTIFIER           Students
+  6:33      SEMICOLON            ;
+  7:1       SELECT               select
+  7:8       MULTIPLY             *
+  7:10      FROM                 from
+  7:15      IDENTIFIER           Students
+  7:23      SEMICOLON            ;
+  8:1       EOF                  <end of input>
+
+=== PHASE 2: SYNTAX ANALYSIS - ABSTRACT SYNTAX TREE ===
+  Program
+    CreateTable Students
+      Column id : INT
+      Column name : TEXT
+      Column marks : INT
+    Select
+      Columns name, marks
+      From Students
+    Select
+      Columns *
+      From Students
+
+=== PHASE 3: SEMANTIC ANALYSIS - PASSED. SYMBOL TABLE ===
+  +------------------+------------------+----------+----------+------------------+
+  | Table            | Column           | Type     | Position | Scope            |
+  +------------------+------------------+----------+----------+------------------+
+  | Students         | id               | INT      | 0        | Students         |
+  | Students         | name             | TEXT     | 1        | Students         |
+  | Students         | marks            | INT      | 2        | Students         |
+  +------------------+------------------+----------+----------+------------------+
+
+=== PHASE 4: INTERMEDIATE CODE (THREE-ADDRESS CODE) ===
+    1  CREATE_TABLE Students
+    2  COLUMN id, INT -> Students
+    3  COLUMN name, TEXT -> Students
+    4  COLUMN marks, INT -> Students
+    5  t1 = SCAN Students
+    6  t2 = PROJECT t1, [name, marks]
+    7  RETURN t2
+    8  t3 = SCAN Students
+    9  t4 = PROJECT t3, [*]
+   10  RETURN t4
+
+=== PHASE 5: OPTIMIZED TAC (10 -> 10 instructions) ===
+    1  CREATE_TABLE Students
+    2  COLUMN id, INT -> Students
+    3  COLUMN name, TEXT -> Students
+    4  COLUMN marks, INT -> Students
+    5  t1 = SCAN Students
+    6  t2 = PROJECT t1, [name, marks]
+    7  RETURN t2
+    8  t3 = SCAN Students
+    9  t4 = PROJECT t3, [*]
+   10  RETURN t4
+
+  Optimizations applied:
+    (none - no constant expressions, copies or dead code found)
+
+=== PHASE 6: TARGET CODE (STACK MACHINE) ===
+    1  CREATE_TABLE Students
+    2  DEFINE_COLUMN Students.id INT
+    3  DEFINE_COLUMN Students.name TEXT
+    4  DEFINE_COLUMN Students.marks INT
+    5  LOAD_TABLE Students
+    6  PROJECT name, marks
+    7  RETURN
+    8  LOAD_TABLE Students
+    9  PROJECT_ALL
+   10  RETURN
+
+Compilation SUCCEEDED.

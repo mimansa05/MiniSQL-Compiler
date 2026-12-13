@@ -1,7 +1,26 @@
 package minisql.intermediate;
 
+import java.util.Objects;
+
 /**
- * Represents one Three Address Code instruction.
+ * One Three-Address Code instruction: {@code result = opcode arg1, arg2}.
+ *
+ * <p>Opcodes (see docs/member3_report_chapters.md for full semantics):
+ * <pre>
+ * CREATE_TABLE T            declare table T
+ * COLUMN c, TYPE -> T       declare column c of TYPE in table T
+ * INSERT T, v1, v2, ...     insert one row of values into T
+ * tN = SCAN T               tN = all rows of T
+ * tN = FILTER tM, a op b    tN = rows of tM for which (a op b) holds
+ * tN = PROJECT tM, [cols]   tN = rows of tM restricted to cols
+ * RETURN tN                 emit result set tN
+ * SET c = v                 per-row assignment used by UPDATE
+ * UPDATE T, tN              apply pending SETs to rows tN of T
+ * DELETE T, tN              delete rows tN from T
+ * tN = a (+|-|*|/) b        arithmetic
+ * tN = NEG a                unary minus
+ * tN = a                    copy (ASSIGN)
+ * </pre>
  */
 public final class TACInstruction {
 
@@ -34,56 +53,64 @@ public final class TACInstruction {
         return result;
     }
 
-    @Override
-    public String toString() {
-
-        if ("FILTER".equals(opcode)) {
-            return result + " = FILTER " + arg1 + ", "
-                    + arg2;
-        }
-
-        if ("SCAN".equals(opcode)) {
-            return result + " = SCAN " + arg1;
-        }
-
-        if ("PROJECT".equals(opcode)) {
-            return result + " = PROJECT " + arg1
-                    + ", [" + arg2 + "]";
-        }
-
-        if ("RETURN".equals(opcode)) {
-            return "RETURN " + arg1;
-        }
-
-        if ("ASSIGN".equals(opcode)) {
-            return result + " = " + arg1;
-        }
-
-        if (isArithmetic(opcode)) {
-            return result + " = " + arg1 + " "
-                    + opcode + " " + arg2;
-        }
-
-        if (!result.isEmpty()) {
-            return opcode + " " + arg1 + " "
-                    + arg2 + " -> " + result;
-        }
-
-        if (!arg2.isEmpty()) {
-            return opcode + " " + arg1 + ", " + arg2;
-        }
-
-        if (!arg1.isEmpty()) {
-            return opcode + " " + arg1;
-        }
-
-        return opcode;
-    }
-
-    private boolean isArithmetic(String operation) {
+    public static boolean isArithmetic(String operation) {
         return "+".equals(operation)
                 || "-".equals(operation)
                 || "*".equals(operation)
                 || "/".equals(operation);
+    }
+
+    @Override
+    public String toString() {
+        switch (opcode) {
+            case "FILTER":
+                return result + " = FILTER " + arg1 + ", " + arg2;
+            case "SCAN":
+                return result + " = SCAN " + arg1;
+            case "PROJECT":
+                return result + " = PROJECT " + arg1 + ", [" + arg2 + "]";
+            case "RETURN":
+                return "RETURN " + arg1;
+            case "ASSIGN":
+                return result + " = " + arg1;
+            case "NEG":
+                return result + " = NEG " + arg1;
+            case "SET":
+                return "SET " + arg1 + " = " + arg2;
+            case "COLUMN":
+                return "COLUMN " + arg1 + ", " + arg2 + " -> " + result;
+            default:
+                break;
+        }
+        if (isArithmetic(opcode)) {
+            return result + " = " + arg1 + " " + opcode + " " + arg2;
+        }
+        if (!arg2.isEmpty()) {
+            return opcode + " " + arg1 + ", " + arg2;
+        }
+        if (!arg1.isEmpty()) {
+            return opcode + " " + arg1;
+        }
+        return opcode;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof TACInstruction)) {
+            return false;
+        }
+        TACInstruction other = (TACInstruction) o;
+        return opcode.equals(other.opcode)
+                && arg1.equals(other.arg1)
+                && arg2.equals(other.arg2)
+                && result.equals(other.result);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(opcode, arg1, arg2, result);
     }
 }

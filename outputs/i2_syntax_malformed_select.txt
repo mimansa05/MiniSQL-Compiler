@@ -1,0 +1,26 @@
+Test I2: Malformed SELECT (missing column list) is a syntax error
+Source file: testcases/invalid/i2_syntax_malformed_select.sql
+
+=== PHASE 1: LEXICAL ANALYSIS - TOKENS (16) ===
+  LINE:COL  TYPE                 LEXEME
+  5:1       CREATE               CREATE
+  5:8       TABLE                TABLE
+  5:14      IDENTIFIER           Students
+  5:23      LEFT_PAREN           (
+  5:24      IDENTIFIER           id
+  5:27      INT                  INT
+  5:30      COMMA                ,
+  5:32      IDENTIFIER           name
+  5:37      TEXT                 TEXT
+  5:41      RIGHT_PAREN          )
+  5:42      SEMICOLON            ;
+  7:1       SELECT               SELECT
+  7:8       FROM                 FROM
+  7:13      IDENTIFIER           Students
+  7:21      SEMICOLON            ;
+  8:1       EOF                  <end of input>
+
+=== ERRORS ===
+  Syntax error: expected a column name or '*' after SELECT, but found 'FROM' at line 7, column 8.
+
+Compilation FAILED during syntax analysis (1 error(s)).
