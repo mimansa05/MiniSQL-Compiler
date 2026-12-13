@@ -1,0 +1,85 @@
+Test I5: Type mismatch in INSERT, UPDATE SET and WHERE
+Source file: testcases/invalid/i5_type_mismatch.sql
+
+=== PHASE 1: LEXICAL ANALYSIS - TOKENS (47) ===
+  LINE:COL  TYPE                 LEXEME
+  7:1       CREATE               CREATE
+  7:8       TABLE                TABLE
+  7:14      IDENTIFIER           Students
+  7:23      LEFT_PAREN           (
+  7:24      IDENTIFIER           id
+  7:27      INT                  INT
+  7:30      COMMA                ,
+  7:32      IDENTIFIER           name
+  7:37      TEXT                 TEXT
+  7:41      COMMA                ,
+  7:43      IDENTIFIER           marks
+  7:49      INT                  INT
+  7:52      RIGHT_PAREN          )
+  7:53      SEMICOLON            ;
+  9:1       INSERT               INSERT
+  9:8       INTO                 INTO
+  9:13      IDENTIFIER           Students
+  9:22      VALUES               VALUES
+  9:29      LEFT_PAREN           (
+  9:30      STRING_LITERAL       'Aman'
+  9:36      COMMA                ,
+  9:38      STRING_LITERAL       'Riya'
+  9:44      COMMA                ,
+  9:46      INTEGER_LITERAL      90
+  9:48      RIGHT_PAREN          )
+  9:49      SEMICOLON            ;
+  10:1      UPDATE               UPDATE
+  10:8      IDENTIFIER           Students
+  10:17     SET                  SET
+  10:21     IDENTIFIER           marks
+  10:27     EQUAL                =
+  10:29     TRUE                 TRUE
+  10:34     WHERE                WHERE
+  10:40     IDENTIFIER           id
+  10:43     EQUAL                =
+  10:45     INTEGER_LITERAL      1
+  10:46     SEMICOLON            ;
+  11:1      SELECT               SELECT
+  11:8      IDENTIFIER           name
+  11:13     FROM                 FROM
+  11:18     IDENTIFIER           Students
+  11:27     WHERE                WHERE
+  11:33     IDENTIFIER           name
+  11:38     GREATER_THAN         >
+  11:40     INTEGER_LITERAL      10
+  11:42     SEMICOLON            ;
+  12:1      EOF                  <end of input>
+
+=== PHASE 2: SYNTAX ANALYSIS - ABSTRACT SYNTAX TREE ===
+  Program
+    CreateTable Students
+      Column id : INT
+      Column name : TEXT
+      Column marks : INT
+    Insert Students
+      Values
+        Literal 'Aman' : TEXT
+        Literal 'Riya' : TEXT
+        Literal 90 : INT
+    Update Students
+      Set marks
+        Literal TRUE : BOOLEAN
+      Where
+        Compare =
+          Column id
+          Literal 1 : INT
+    Select
+      Columns name
+      From Students
+      Where
+        Compare >
+          Column name
+          Literal 10 : INT
+
+=== ERRORS ===
+  Semantic error: Type mismatch for column 'id' in table 'Students': expected INT, found TEXT at line 9, column 30.
+  Semantic error: Type mismatch in SET for column 'marks' in table 'Students': expected INT, found BOOLEAN at line 10, column 29.
+  Semantic error: Relational operator '>' requires numeric operands, found TEXT and INT at line 11, column 38.
+
+Compilation FAILED during semantic analysis (3 error(s)).

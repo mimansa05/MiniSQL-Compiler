@@ -1,0 +1,46 @@
+Test I4: INSERT with the wrong number of values
+Source file: testcases/invalid/i4_insert_value_count_mismatch.sql
+
+=== PHASE 1: LEXICAL ANALYSIS - TOKENS (25) ===
+  LINE:COL  TYPE                 LEXEME
+  5:1       CREATE               CREATE
+  5:8       TABLE                TABLE
+  5:14      IDENTIFIER           Students
+  5:23      LEFT_PAREN           (
+  5:24      IDENTIFIER           id
+  5:27      INT                  INT
+  5:30      COMMA                ,
+  5:32      IDENTIFIER           name
+  5:37      TEXT                 TEXT
+  5:41      COMMA                ,
+  5:43      IDENTIFIER           marks
+  5:49      INT                  INT
+  5:52      RIGHT_PAREN          )
+  5:53      SEMICOLON            ;
+  7:1       INSERT               INSERT
+  7:8       INTO                 INTO
+  7:13      IDENTIFIER           Students
+  7:22      VALUES               VALUES
+  7:29      LEFT_PAREN           (
+  7:30      INTEGER_LITERAL      1
+  7:31      COMMA                ,
+  7:33      STRING_LITERAL       'Aman'
+  7:39      RIGHT_PAREN          )
+  7:40      SEMICOLON            ;
+  8:1       EOF                  <end of input>
+
+=== PHASE 2: SYNTAX ANALYSIS - ABSTRACT SYNTAX TREE ===
+  Program
+    CreateTable Students
+      Column id : INT
+      Column name : TEXT
+      Column marks : INT
+    Insert Students
+      Values
+        Literal 1 : INT
+        Literal 'Aman' : TEXT
+
+=== ERRORS ===
+  Semantic error: INSERT into table 'Students' expects 3 value(s), but found 2 at line 7, column 1.
+
+Compilation FAILED during semantic analysis (1 error(s)).

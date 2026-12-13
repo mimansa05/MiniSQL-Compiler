@@ -1,0 +1,49 @@
+Test I3: SELECT of an undeclared column and an undeclared table
+Source file: testcases/invalid/i3_undeclared_table_or_column.sql
+
+=== PHASE 1: LEXICAL ANALYSIS - TOKENS (25) ===
+  LINE:COL  TYPE                 LEXEME
+  6:1       CREATE               CREATE
+  6:8       TABLE                TABLE
+  6:14      IDENTIFIER           Students
+  6:23      LEFT_PAREN           (
+  6:24      IDENTIFIER           id
+  6:27      INT                  INT
+  6:30      COMMA                ,
+  6:32      IDENTIFIER           name
+  6:37      TEXT                 TEXT
+  6:41      COMMA                ,
+  6:43      IDENTIFIER           marks
+  6:49      INT                  INT
+  6:52      RIGHT_PAREN          )
+  6:53      SEMICOLON            ;
+  8:1       SELECT               SELECT
+  8:8       IDENTIFIER           age
+  8:12      FROM                 FROM
+  8:17      IDENTIFIER           Students
+  8:25      SEMICOLON            ;
+  9:1       SELECT               SELECT
+  9:8       IDENTIFIER           name
+  9:13      FROM                 FROM
+  9:18      IDENTIFIER           Teachers
+  9:26      SEMICOLON            ;
+  10:1      EOF                  <end of input>
+
+=== PHASE 2: SYNTAX ANALYSIS - ABSTRACT SYNTAX TREE ===
+  Program
+    CreateTable Students
+      Column id : INT
+      Column name : TEXT
+      Column marks : INT
+    Select
+      Columns age
+      From Students
+    Select
+      Columns name
+      From Teachers
+
+=== ERRORS ===
+  Semantic error: Column 'age' is not declared in table 'Students' at line 8, column 1.
+  Semantic error: Table 'Teachers' is not declared at line 9, column 1.
+
+Compilation FAILED during semantic analysis (2 error(s)).

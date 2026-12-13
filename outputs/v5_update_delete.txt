@@ -1,0 +1,144 @@
+Test V5: Valid UPDATE and DELETE with WHERE conditions
+Source file: testcases/valid/v5_update_delete.sql
+
+=== PHASE 1: LEXICAL ANALYSIS - TOKENS (43) ===
+  LINE:COL  TYPE                 LEXEME
+  4:1       CREATE               CREATE
+  4:8       TABLE                TABLE
+  4:14      IDENTIFIER           Students
+  4:23      LEFT_PAREN           (
+  4:24      IDENTIFIER           id
+  4:27      INT                  INT
+  4:30      COMMA                ,
+  4:32      IDENTIFIER           name
+  4:37      TEXT                 TEXT
+  4:41      COMMA                ,
+  4:43      IDENTIFIER           marks
+  4:49      INT                  INT
+  4:52      COMMA                ,
+  4:54      IDENTIFIER           active
+  4:61      BOOLEAN              BOOLEAN
+  4:68      RIGHT_PAREN          )
+  4:69      SEMICOLON            ;
+  6:1       UPDATE               UPDATE
+  6:8       IDENTIFIER           Students
+  6:17      SET                  SET
+  6:21      IDENTIFIER           marks
+  6:27      EQUAL                =
+  6:29      IDENTIFIER           marks
+  6:35      PLUS                 +
+  6:37      INTEGER_LITERAL      5
+  6:38      COMMA                ,
+  6:40      IDENTIFIER           active
+  6:47      EQUAL                =
+  6:49      TRUE                 TRUE
+  6:54      WHERE                WHERE
+  6:60      IDENTIFIER           id
+  6:63      EQUAL                =
+  6:65      INTEGER_LITERAL      1
+  6:66      SEMICOLON            ;
+  7:1       DELETE               DELETE
+  7:8       FROM                 FROM
+  7:13      IDENTIFIER           Students
+  7:22      WHERE                WHERE
+  7:28      IDENTIFIER           marks
+  7:34      LESS_THAN            <
+  7:36      INTEGER_LITERAL      35
+  7:38      SEMICOLON            ;
+  8:1       EOF                  <end of input>
+
+=== PHASE 2: SYNTAX ANALYSIS - ABSTRACT SYNTAX TREE ===
+  Program
+    CreateTable Students
+      Column id : INT
+      Column name : TEXT
+      Column marks : INT
+      Column active : BOOLEAN
+    Update Students
+      Set marks
+        BinaryOp +
+          Column marks
+          Literal 5 : INT
+      Set active
+        Literal TRUE : BOOLEAN
+      Where
+        Compare =
+          Column id
+          Literal 1 : INT
+    Delete Students
+      Where
+        Compare <
+          Column marks
+          Literal 35 : INT
+
+=== PHASE 3: SEMANTIC ANALYSIS - PASSED. SYMBOL TABLE ===
+  +------------------+------------------+----------+----------+------------------+
+  | Table            | Column           | Type     | Position | Scope            |
+  +------------------+------------------+----------+----------+------------------+
+  | Students         | id               | INT      | 0        | Students         |
+  | Students         | name             | TEXT     | 1        | Students         |
+  | Students         | marks            | INT      | 2        | Students         |
+  | Students         | active           | BOOLEAN  | 3        | Students         |
+  +------------------+------------------+----------+----------+------------------+
+
+=== PHASE 4: INTERMEDIATE CODE (THREE-ADDRESS CODE) ===
+    1  CREATE_TABLE Students
+    2  COLUMN id, INT -> Students
+    3  COLUMN name, TEXT -> Students
+    4  COLUMN marks, INT -> Students
+    5  COLUMN active, BOOLEAN -> Students
+    6  t1 = SCAN Students
+    7  t2 = FILTER t1, id = 1
+    8  t3 = marks + 5
+    9  SET marks = t3
+   10  SET active = TRUE
+   11  UPDATE Students, t2
+   12  t4 = SCAN Students
+   13  t5 = FILTER t4, marks < 35
+   14  DELETE Students, t5
+
+=== PHASE 5: OPTIMIZED TAC (14 -> 14 instructions) ===
+    1  CREATE_TABLE Students
+    2  COLUMN id, INT -> Students
+    3  COLUMN name, TEXT -> Students
+    4  COLUMN marks, INT -> Students
+    5  COLUMN active, BOOLEAN -> Students
+    6  t1 = SCAN Students
+    7  t2 = FILTER t1, id = 1
+    8  t3 = marks + 5
+    9  SET marks = t3
+   10  SET active = TRUE
+   11  UPDATE Students, t2
+   12  t4 = SCAN Students
+   13  t5 = FILTER t4, marks < 35
+   14  DELETE Students, t5
+
+  Optimizations applied:
+    (none - no constant expressions, copies or dead code found)
+
+=== PHASE 6: TARGET CODE (STACK MACHINE) ===
+    1  CREATE_TABLE Students
+    2  DEFINE_COLUMN Students.id INT
+    3  DEFINE_COLUMN Students.name TEXT
+    4  DEFINE_COLUMN Students.marks INT
+    5  DEFINE_COLUMN Students.active BOOLEAN
+    6  LOAD_TABLE Students
+    7  PUSH_COL id
+    8  PUSH_INT 1
+    9  FILTER_EQ
+   10  PUSH_COL marks
+   11  PUSH_INT 5
+   12  ADD
+   13  STORE t3
+   14  LOAD t3
+   15  SET_COL marks
+   16  PUSH_BOOL TRUE
+   17  SET_COL active
+   18  UPDATE_ROWS Students
+   19  LOAD_TABLE Students
+   20  PUSH_COL marks
+   21  PUSH_INT 35
+   22  FILTER_LT
+   23  DELETE_ROWS Students
+
+Compilation SUCCEEDED.

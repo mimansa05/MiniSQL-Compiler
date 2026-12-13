@@ -207,7 +207,7 @@ The MiniSQL compiler must distinguish **lexical**, **syntax**, and **semantic** 
 | Phase | Example Query | Formatted Diagnostic |
 | :--- | :--- | :--- |
 | **Lexical** *(Member 1)* | `SELECT @name FROM Students;` | `Lexical error: Invalid character: @ at line 1, column 8.` |
-| **Syntax** *(Member 1 — Planned)* | `SELECT FROM Students;` | `Syntax error: expected a column name or '*' after SELECT at line 1, column 8.` |
+| **Syntax** *(Member 1)* | `SELECT FROM Students;` | `Syntax error: expected a column name or '*' after SELECT, but found 'FROM' at line 1, column 8.` |
 | **Semantic** *(Member 2)* | `SELECT age FROM Students;` | `Semantic error: Column 'age' is not declared in table 'Students' at line 2, column 8.` |
 
 ### B.4 Phase-Gating Coordination
@@ -221,7 +221,7 @@ The MiniSQL compiler must distinguish **lexical**, **syntax**, and **semantic** 
 - `minisql.error`: `ErrorPhase`, `CompilerError`, `ErrorReporter`.
 - `minisql.symboltable`: `DataType`, `ColumnSymbol`, `TableSymbol`, `SymbolTable`.
 - `minisql.semantic`: `SemanticAnalyzer`, `ValidatedProgram`, `SemanticTest`.
-- `minisql.ast` *(temporary stub pending Member 1's parser)*: `AstNode`, `Program`, `Statement`, `CreateTableStmt`, `ColumnDef`, `InsertStmt`, `SelectStmt`, `UpdateStmt`, `DeleteStmt`, `Assignment`, `Condition`, `RelOp`, `Expr`, `LiteralExpr`, `IdentifierExpr`, `UnaryExpr`, `BinaryExpr`.
+- `minisql.ast` *(built by Member 1's parser, `minisql.parser.Parser`)*: `AstNode`, `Program`, `Statement`, `CreateTableStmt`, `ColumnDef`, `InsertStmt`, `SelectStmt`, `UpdateStmt`, `DeleteStmt`, `Assignment`, `Condition`, `RelOp`, `Expr`, `LiteralExpr`, `IdentifierExpr`, `UnaryExpr`, `BinaryExpr`.
 
 ### C.2 Test Cases and Results (Member 2 Scope)
 All 10 test groups in `minisql.semantic.SemanticTest` passed (`10 passed, 0 failed`), covering valid `CREATE`/`INSERT`/`SELECT`/`UPDATE`/`DELETE`, `SELECT *` resolution, arithmetic typing, multi-table column scoping, `INT -> FLOAT` widening, lexical phase gating, duplicate declarations, undeclared tables/columns, `INSERT` value-count/type mismatches, missing `WHERE` in `UPDATE`/`DELETE`, and invalid expression/condition types. Full input/expected/actual records are logged in [../outputs/member2_test_results.md](../outputs/member2_test_results.md).
@@ -241,4 +241,4 @@ The MiniSQL Compiler project demonstrates how a restricted SQL-like query langua
 ### D.2 References
 1. Aho, A. V., Lam, M. S., Sethi, R., & Ullman, J. D. *Compilers: Principles, Techniques, and Tools* (2nd ed.). Pearson / Addison-Wesley.
 2. Cooper, K. D., & Torczon, L. *Engineering a Compiler* (2nd ed.). Morgan Kaufmann.
-3. MiniSQL Project Specification & Plan: [Compiler_Design_MiniSQL_Project_Plan.pdf](../../Compiler_Design_MiniSQL_Project_Plan.pdf) and [language_specifictaion.md](language_specifictaion.md).
+3. MiniSQL Project Specification & Plan: [Compiler_Design_MiniSQL_Project_Plan.pdf](../../Compiler_Design_MiniSQL_Project_Plan.pdf) and [language_specification.md](language_specification.md).

@@ -1,0 +1,27 @@
+Test I1: Unknown character in query is a lexical error
+Source file: testcases/invalid/i1_lexical_invalid_character.sql
+
+=== PHASE 1: LEXICAL ANALYSIS - TOKENS (17) ===
+  LINE:COL  TYPE                 LEXEME
+  5:1       CREATE               CREATE
+  5:8       TABLE                TABLE
+  5:14      IDENTIFIER           Students
+  5:23      LEFT_PAREN           (
+  5:24      IDENTIFIER           id
+  5:27      INT                  INT
+  5:30      COMMA                ,
+  5:32      IDENTIFIER           name
+  5:37      TEXT                 TEXT
+  5:41      RIGHT_PAREN          )
+  5:42      SEMICOLON            ;
+  7:1       SELECT               SELECT
+  7:9       IDENTIFIER           name
+  7:14      FROM                 FROM
+  7:19      IDENTIFIER           Students
+  7:27      SEMICOLON            ;
+  8:1       EOF                  <end of input>
+
+=== ERRORS ===
+  Lexical error: invalid character '@' at line 7, column 8.
+
+Compilation FAILED during lexical analysis (1 error(s)).

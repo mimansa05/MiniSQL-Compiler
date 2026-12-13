@@ -1,0 +1,229 @@
+Test V7: All five core statements (CREATE, INSERT, SELECT, UPDATE, DELETE) in one program
+Source file: testcases/valid/v7_all_core_queries.sql
+
+=== PHASE 1: LEXICAL ANALYSIS - TOKENS (76) ===
+  LINE:COL  TYPE                 LEXEME
+  4:1       CREATE               CREATE
+  4:8       TABLE                TABLE
+  4:14      IDENTIFIER           Students
+  4:23      LEFT_PAREN           (
+  5:5       IDENTIFIER           id
+  5:8       INT                  INT
+  5:11      COMMA                ,
+  6:5       IDENTIFIER           name
+  6:10      TEXT                 TEXT
+  6:14      COMMA                ,
+  7:5       IDENTIFIER           marks
+  7:11      INT                  INT
+  7:14      COMMA                ,
+  8:5       IDENTIFIER           gpa
+  8:9       FLOAT                FLOAT
+  8:14      COMMA                ,
+  9:5       IDENTIFIER           active
+  9:12      BOOLEAN              BOOLEAN
+  10:1      RIGHT_PAREN          )
+  10:2      SEMICOLON            ;
+  12:1      INSERT               INSERT
+  12:8      INTO                 INTO
+  12:13     IDENTIFIER           Students
+  12:22     VALUES               VALUES
+  12:29     LEFT_PAREN           (
+  12:30     INTEGER_LITERAL      1
+  12:31     COMMA                ,
+  12:33     STRING_LITERAL       'Aman'
+  12:39     COMMA                ,
+  12:41     INTEGER_LITERAL      90
+  12:43     COMMA                ,
+  12:45     FLOAT_LITERAL        8.5
+  12:48     COMMA                ,
+  12:50     TRUE                 TRUE
+  12:54     RIGHT_PAREN          )
+  12:55     SEMICOLON            ;
+  14:1      SELECT               SELECT
+  14:8      IDENTIFIER           name
+  14:12     COMMA                ,
+  14:14     IDENTIFIER           marks
+  14:20     FROM                 FROM
+  14:25     IDENTIFIER           Students
+  14:33     SEMICOLON            ;
+  16:1      SELECT               SELECT
+  16:8      MULTIPLY             *
+  16:10     FROM                 FROM
+  16:15     IDENTIFIER           Students
+  16:24     WHERE                WHERE
+  16:30     IDENTIFIER           marks
+  16:36     GREATER_THAN         >
+  16:38     INTEGER_LITERAL      40
+  16:41     PLUS                 +
+  16:43     INTEGER_LITERAL      40
+  16:45     SEMICOLON            ;
+  18:1      UPDATE               UPDATE
+  18:8      IDENTIFIER           Students
+  18:17     SET                  SET
+  18:21     IDENTIFIER           marks
+  18:27     EQUAL                =
+  18:29     IDENTIFIER           marks
+  18:35     PLUS                 +
+  18:37     INTEGER_LITERAL      5
+  18:39     WHERE                WHERE
+  18:45     IDENTIFIER           id
+  18:48     EQUAL                =
+  18:50     INTEGER_LITERAL      1
+  18:51     SEMICOLON            ;
+  20:1      DELETE               DELETE
+  20:8      FROM                 FROM
+  20:13     IDENTIFIER           Students
+  20:22     WHERE                WHERE
+  20:28     IDENTIFIER           active
+  20:35     EQUAL                =
+  20:37     FALSE                FALSE
+  20:42     SEMICOLON            ;
+  21:1      EOF                  <end of input>
+
+=== PHASE 2: SYNTAX ANALYSIS - ABSTRACT SYNTAX TREE ===
+  Program
+    CreateTable Students
+      Column id : INT
+      Column name : TEXT
+      Column marks : INT
+      Column gpa : FLOAT
+      Column active : BOOLEAN
+    Insert Students
+      Values
+        Literal 1 : INT
+        Literal 'Aman' : TEXT
+        Literal 90 : INT
+        Literal 8.5 : FLOAT
+        Literal TRUE : BOOLEAN
+    Select
+      Columns name, marks
+      From Students
+    Select
+      Columns *
+      From Students
+      Where
+        Compare >
+          Column marks
+          BinaryOp +
+            Literal 40 : INT
+            Literal 40 : INT
+    Update Students
+      Set marks
+        BinaryOp +
+          Column marks
+          Literal 5 : INT
+      Where
+        Compare =
+          Column id
+          Literal 1 : INT
+    Delete Students
+      Where
+        Compare =
+          Column active
+          Literal FALSE : BOOLEAN
+
+=== PHASE 3: SEMANTIC ANALYSIS - PASSED. SYMBOL TABLE ===
+  +------------------+------------------+----------+----------+------------------+
+  | Table            | Column           | Type     | Position | Scope            |
+  +------------------+------------------+----------+----------+------------------+
+  | Students         | id               | INT      | 0        | Students         |
+  | Students         | name             | TEXT     | 1        | Students         |
+  | Students         | marks            | INT      | 2        | Students         |
+  | Students         | gpa              | FLOAT    | 3        | Students         |
+  | Students         | active           | BOOLEAN  | 4        | Students         |
+  +------------------+------------------+----------+----------+------------------+
+
+=== PHASE 4: INTERMEDIATE CODE (THREE-ADDRESS CODE) ===
+    1  CREATE_TABLE Students
+    2  COLUMN id, INT -> Students
+    3  COLUMN name, TEXT -> Students
+    4  COLUMN marks, INT -> Students
+    5  COLUMN gpa, FLOAT -> Students
+    6  COLUMN active, BOOLEAN -> Students
+    7  INSERT Students, 1, 'Aman', 90, 8.5, TRUE
+    8  t1 = SCAN Students
+    9  t2 = PROJECT t1, [name, marks]
+   10  RETURN t2
+   11  t3 = SCAN Students
+   12  t4 = 40 + 40
+   13  t5 = FILTER t3, marks > t4
+   14  t6 = PROJECT t5, [*]
+   15  RETURN t6
+   16  t7 = SCAN Students
+   17  t8 = FILTER t7, id = 1
+   18  t9 = marks + 5
+   19  SET marks = t9
+   20  UPDATE Students, t8
+   21  t10 = SCAN Students
+   22  t11 = FILTER t10, active = FALSE
+   23  DELETE Students, t11
+
+=== PHASE 5: OPTIMIZED TAC (23 -> 22 instructions) ===
+    1  CREATE_TABLE Students
+    2  COLUMN id, INT -> Students
+    3  COLUMN name, TEXT -> Students
+    4  COLUMN marks, INT -> Students
+    5  COLUMN gpa, FLOAT -> Students
+    6  COLUMN active, BOOLEAN -> Students
+    7  INSERT Students, 1, 'Aman', 90, 8.5, TRUE
+    8  t1 = SCAN Students
+    9  t2 = PROJECT t1, [name, marks]
+   10  RETURN t2
+   11  t3 = SCAN Students
+   12  t5 = FILTER t3, marks > 80
+   13  t6 = PROJECT t5, [*]
+   14  RETURN t6
+   15  t7 = SCAN Students
+   16  t8 = FILTER t7, id = 1
+   17  t9 = marks + 5
+   18  SET marks = t9
+   19  UPDATE Students, t8
+   20  t10 = SCAN Students
+   21  t11 = FILTER t10, active = FALSE
+   22  DELETE Students, t11
+
+  Optimizations applied:
+    - Constant folding: t4 = 40 + 40  =>  t4 = 80
+    - Constant propagation: in 't5 = FILTER t3, marks > t4', marks > t4  =>  marks > 80
+    - Dead-code elimination: removed 't4 = 80' (t4 is never used)
+
+=== PHASE 6: TARGET CODE (STACK MACHINE) ===
+    1  CREATE_TABLE Students
+    2  DEFINE_COLUMN Students.id INT
+    3  DEFINE_COLUMN Students.name TEXT
+    4  DEFINE_COLUMN Students.marks INT
+    5  DEFINE_COLUMN Students.gpa FLOAT
+    6  DEFINE_COLUMN Students.active BOOLEAN
+    7  PUSH_INT 1
+    8  PUSH_STR 'Aman'
+    9  PUSH_INT 90
+   10  PUSH_FLOAT 8.5
+   11  PUSH_BOOL TRUE
+   12  INSERT_ROW Students 5
+   13  LOAD_TABLE Students
+   14  PROJECT name, marks
+   15  RETURN
+   16  LOAD_TABLE Students
+   17  PUSH_COL marks
+   18  PUSH_INT 80
+   19  FILTER_GT
+   20  PROJECT_ALL
+   21  RETURN
+   22  LOAD_TABLE Students
+   23  PUSH_COL id
+   24  PUSH_INT 1
+   25  FILTER_EQ
+   26  PUSH_COL marks
+   27  PUSH_INT 5
+   28  ADD
+   29  STORE t9
+   30  LOAD t9
+   31  SET_COL marks
+   32  UPDATE_ROWS Students
+   33  LOAD_TABLE Students
+   34  PUSH_COL active
+   35  PUSH_BOOL FALSE
+   36  FILTER_EQ
+   37  DELETE_ROWS Students
+
+Compilation SUCCEEDED.

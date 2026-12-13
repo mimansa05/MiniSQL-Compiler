@@ -1,0 +1,158 @@
+Test V4: Valid SELECT with WHERE; AST and TAC generated, 40 + 40 folded to 80
+Source file: testcases/valid/v4_select_where.sql
+
+=== PHASE 1: LEXICAL ANALYSIS - TOKENS (46) ===
+  LINE:COL  TYPE                 LEXEME
+  4:1       CREATE               CREATE
+  4:8       TABLE                TABLE
+  4:14      IDENTIFIER           Students
+  4:23      LEFT_PAREN           (
+  4:24      IDENTIFIER           id
+  4:27      INT                  INT
+  4:30      COMMA                ,
+  4:32      IDENTIFIER           name
+  4:37      TEXT                 TEXT
+  4:41      COMMA                ,
+  4:43      IDENTIFIER           marks
+  4:49      INT                  INT
+  4:52      RIGHT_PAREN          )
+  4:53      SEMICOLON            ;
+  6:1       SELECT               SELECT
+  6:8       IDENTIFIER           name
+  6:13      FROM                 FROM
+  6:18      IDENTIFIER           Students
+  6:27      WHERE                WHERE
+  6:33      IDENTIFIER           marks
+  6:39      GREATER_THAN         >
+  6:41      INTEGER_LITERAL      40
+  6:44      PLUS                 +
+  6:46      INTEGER_LITERAL      40
+  6:48      SEMICOLON            ;
+  7:1       SELECT               SELECT
+  7:8       IDENTIFIER           id
+  7:10      COMMA                ,
+  7:12      IDENTIFIER           name
+  7:17      FROM                 FROM
+  7:22      IDENTIFIER           Students
+  7:31      WHERE                WHERE
+  7:37      IDENTIFIER           name
+  7:42      EQUAL                =
+  7:44      STRING_LITERAL       'Aman'
+  7:50      SEMICOLON            ;
+  8:1       SELECT               SELECT
+  8:8       MULTIPLY             *
+  8:10      FROM                 FROM
+  8:15      IDENTIFIER           Students
+  8:24      WHERE                WHERE
+  8:30      IDENTIFIER           marks
+  8:36      LESS_THAN_EQUAL      <=
+  8:39      INTEGER_LITERAL      100
+  8:42      SEMICOLON            ;
+  9:1       EOF                  <end of input>
+
+=== PHASE 2: SYNTAX ANALYSIS - ABSTRACT SYNTAX TREE ===
+  Program
+    CreateTable Students
+      Column id : INT
+      Column name : TEXT
+      Column marks : INT
+    Select
+      Columns name
+      From Students
+      Where
+        Compare >
+          Column marks
+          BinaryOp +
+            Literal 40 : INT
+            Literal 40 : INT
+    Select
+      Columns id, name
+      From Students
+      Where
+        Compare =
+          Column name
+          Literal 'Aman' : TEXT
+    Select
+      Columns *
+      From Students
+      Where
+        Compare <=
+          Column marks
+          Literal 100 : INT
+
+=== PHASE 3: SEMANTIC ANALYSIS - PASSED. SYMBOL TABLE ===
+  +------------------+------------------+----------+----------+------------------+
+  | Table            | Column           | Type     | Position | Scope            |
+  +------------------+------------------+----------+----------+------------------+
+  | Students         | id               | INT      | 0        | Students         |
+  | Students         | name             | TEXT     | 1        | Students         |
+  | Students         | marks            | INT      | 2        | Students         |
+  +------------------+------------------+----------+----------+------------------+
+
+=== PHASE 4: INTERMEDIATE CODE (THREE-ADDRESS CODE) ===
+    1  CREATE_TABLE Students
+    2  COLUMN id, INT -> Students
+    3  COLUMN name, TEXT -> Students
+    4  COLUMN marks, INT -> Students
+    5  t1 = SCAN Students
+    6  t2 = 40 + 40
+    7  t3 = FILTER t1, marks > t2
+    8  t4 = PROJECT t3, [name]
+    9  RETURN t4
+   10  t5 = SCAN Students
+   11  t6 = FILTER t5, name = 'Aman'
+   12  t7 = PROJECT t6, [id, name]
+   13  RETURN t7
+   14  t8 = SCAN Students
+   15  t9 = FILTER t8, marks <= 100
+   16  t10 = PROJECT t9, [*]
+   17  RETURN t10
+
+=== PHASE 5: OPTIMIZED TAC (17 -> 16 instructions) ===
+    1  CREATE_TABLE Students
+    2  COLUMN id, INT -> Students
+    3  COLUMN name, TEXT -> Students
+    4  COLUMN marks, INT -> Students
+    5  t1 = SCAN Students
+    6  t3 = FILTER t1, marks > 80
+    7  t4 = PROJECT t3, [name]
+    8  RETURN t4
+    9  t5 = SCAN Students
+   10  t6 = FILTER t5, name = 'Aman'
+   11  t7 = PROJECT t6, [id, name]
+   12  RETURN t7
+   13  t8 = SCAN Students
+   14  t9 = FILTER t8, marks <= 100
+   15  t10 = PROJECT t9, [*]
+   16  RETURN t10
+
+  Optimizations applied:
+    - Constant folding: t2 = 40 + 40  =>  t2 = 80
+    - Constant propagation: in 't3 = FILTER t1, marks > t2', marks > t2  =>  marks > 80
+    - Dead-code elimination: removed 't2 = 80' (t2 is never used)
+
+=== PHASE 6: TARGET CODE (STACK MACHINE) ===
+    1  CREATE_TABLE Students
+    2  DEFINE_COLUMN Students.id INT
+    3  DEFINE_COLUMN Students.name TEXT
+    4  DEFINE_COLUMN Students.marks INT
+    5  LOAD_TABLE Students
+    6  PUSH_COL marks
+    7  PUSH_INT 80
+    8  FILTER_GT
+    9  PROJECT name
+   10  RETURN
+   11  LOAD_TABLE Students
+   12  PUSH_COL name
+   13  PUSH_STR 'Aman'
+   14  FILTER_EQ
+   15  PROJECT id, name
+   16  RETURN
+   17  LOAD_TABLE Students
+   18  PUSH_COL marks
+   19  PUSH_INT 100
+   20  FILTER_LE
+   21  PROJECT_ALL
+   22  RETURN
+
+Compilation SUCCEEDED.

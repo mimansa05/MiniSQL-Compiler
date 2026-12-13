@@ -1,0 +1,67 @@
+Test V1: Valid CREATE TABLE with all four data types
+Source file: testcases/valid/v1_create_table.sql
+
+=== PHASE 1: LEXICAL ANALYSIS - TOKENS (18) ===
+  LINE:COL  TYPE                 LEXEME
+  4:1       CREATE               CREATE
+  4:8       TABLE                TABLE
+  4:14      IDENTIFIER           Students
+  4:23      LEFT_PAREN           (
+  5:5       IDENTIFIER           id
+  5:8       INT                  INT
+  5:11      COMMA                ,
+  6:5       IDENTIFIER           name
+  6:10      TEXT                 TEXT
+  6:14      COMMA                ,
+  7:5       IDENTIFIER           gpa
+  7:9       FLOAT                FLOAT
+  7:14      COMMA                ,
+  8:5       IDENTIFIER           active
+  8:12      BOOLEAN              BOOLEAN
+  9:1       RIGHT_PAREN          )
+  9:2       SEMICOLON            ;
+  10:1      EOF                  <end of input>
+
+=== PHASE 2: SYNTAX ANALYSIS - ABSTRACT SYNTAX TREE ===
+  Program
+    CreateTable Students
+      Column id : INT
+      Column name : TEXT
+      Column gpa : FLOAT
+      Column active : BOOLEAN
+
+=== PHASE 3: SEMANTIC ANALYSIS - PASSED. SYMBOL TABLE ===
+  +------------------+------------------+----------+----------+------------------+
+  | Table            | Column           | Type     | Position | Scope            |
+  +------------------+------------------+----------+----------+------------------+
+  | Students         | id               | INT      | 0        | Students         |
+  | Students         | name             | TEXT     | 1        | Students         |
+  | Students         | gpa              | FLOAT    | 2        | Students         |
+  | Students         | active           | BOOLEAN  | 3        | Students         |
+  +------------------+------------------+----------+----------+------------------+
+
+=== PHASE 4: INTERMEDIATE CODE (THREE-ADDRESS CODE) ===
+    1  CREATE_TABLE Students
+    2  COLUMN id, INT -> Students
+    3  COLUMN name, TEXT -> Students
+    4  COLUMN gpa, FLOAT -> Students
+    5  COLUMN active, BOOLEAN -> Students
+
+=== PHASE 5: OPTIMIZED TAC (5 -> 5 instructions) ===
+    1  CREATE_TABLE Students
+    2  COLUMN id, INT -> Students
+    3  COLUMN name, TEXT -> Students
+    4  COLUMN gpa, FLOAT -> Students
+    5  COLUMN active, BOOLEAN -> Students
+
+  Optimizations applied:
+    (none - no constant expressions, copies or dead code found)
+
+=== PHASE 6: TARGET CODE (STACK MACHINE) ===
+    1  CREATE_TABLE Students
+    2  DEFINE_COLUMN Students.id INT
+    3  DEFINE_COLUMN Students.name TEXT
+    4  DEFINE_COLUMN Students.gpa FLOAT
+    5  DEFINE_COLUMN Students.active BOOLEAN
+
+Compilation SUCCEEDED.

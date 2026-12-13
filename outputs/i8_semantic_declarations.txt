@@ -1,0 +1,74 @@
+Test I8: Duplicate table, duplicate column, UPDATE/DELETE without WHERE
+Source file: testcases/invalid/i8_semantic_declarations.sql
+
+=== PHASE 1: LEXICAL ANALYSIS - TOKENS (45) ===
+  LINE:COL  TYPE                 LEXEME
+  8:1       CREATE               CREATE
+  8:8       TABLE                TABLE
+  8:14      IDENTIFIER           Students
+  8:23      LEFT_PAREN           (
+  8:24      IDENTIFIER           id
+  8:27      INT                  INT
+  8:30      COMMA                ,
+  8:32      IDENTIFIER           name
+  8:37      TEXT                 TEXT
+  8:41      RIGHT_PAREN          )
+  8:42      SEMICOLON            ;
+  9:1       CREATE               CREATE
+  9:8       TABLE                TABLE
+  9:14      IDENTIFIER           Students
+  9:23      LEFT_PAREN           (
+  9:24      IDENTIFIER           id
+  9:27      INT                  INT
+  9:30      RIGHT_PAREN          )
+  9:31      SEMICOLON            ;
+  10:1      CREATE               CREATE
+  10:8      TABLE                TABLE
+  10:14     IDENTIFIER           Courses
+  10:22     LEFT_PAREN           (
+  10:23     IDENTIFIER           id
+  10:26     INT                  INT
+  10:29     COMMA                ,
+  10:31     IDENTIFIER           title
+  10:37     TEXT                 TEXT
+  10:41     COMMA                ,
+  10:43     IDENTIFIER           id
+  10:46     FLOAT                FLOAT
+  10:51     RIGHT_PAREN          )
+  10:52     SEMICOLON            ;
+  11:1      UPDATE               UPDATE
+  11:8      IDENTIFIER           Students
+  11:17     SET                  SET
+  11:21     IDENTIFIER           name
+  11:26     EQUAL                =
+  11:28     STRING_LITERAL       'X'
+  11:31     SEMICOLON            ;
+  12:1      DELETE               DELETE
+  12:8      FROM                 FROM
+  12:13     IDENTIFIER           Students
+  12:21     SEMICOLON            ;
+  13:1      EOF                  <end of input>
+
+=== PHASE 2: SYNTAX ANALYSIS - ABSTRACT SYNTAX TREE ===
+  Program
+    CreateTable Students
+      Column id : INT
+      Column name : TEXT
+    CreateTable Students
+      Column id : INT
+    CreateTable Courses
+      Column id : INT
+      Column title : TEXT
+      Column id : FLOAT
+    Update Students
+      Set name
+        Literal 'X' : TEXT
+    Delete Students
+
+=== ERRORS ===
+  Semantic error: Table 'Students' is already declared at line 9, column 1.
+  Semantic error: Duplicate column 'id' in table 'Courses' at line 10, column 43.
+  Semantic error: UPDATE statement on table 'Students' requires a WHERE condition at line 11, column 1.
+  Semantic error: DELETE statement on table 'Students' requires a WHERE condition at line 12, column 1.
+
+Compilation FAILED during semantic analysis (4 error(s)).
