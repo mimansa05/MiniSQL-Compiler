@@ -1,39 +1,71 @@
-/** Fetches backend health status from the Vite Java bridge. */
+import {
+  BUNDLED_TESTCASES,
+  compileInBrowser,
+  runTestSuiteInBrowser,
+} from "./browserFallbackCompiler";
+
+let useBrowserFallback = false;
+
+async function fetchJsonSafe(url, options) {
+  const res = await fetch(url, options);
+  const contentType = res.headers.get("content-type") || "";
+  if (!res.ok || !contentType.includes("application/json")) {
+    throw new Error("Java compiler bridge unavailable");
+  }
+  return res.json();
+}
+
+/** Fetches backend health status; falls back to browser engine on static deployments (Vercel). */
 export async function fetchHealth() {
-  const res = await fetch("/api/health");
-  if (!res.ok) throw new Error("Failed to check compiler backend health");
-  return res.json();
+  try {
+    const data = await fetchJsonSafe("/api/health");
+    if (data && data.ok) {
+      useBrowserFallback = false;
+      return data;
+    }
+  } catch {
+    // Expected on static hosting such as Vercel
+  }
+  useBrowserFallback = true;
+  return { ok: true, backend: "Browser Engine", staticFallback: true };
 }
 
-/** Fetches all valid & invalid testcases from testcases/. */
+/** Fetches all valid & invalid testcases from local Java bridge or bundled fallback. */
 export async function fetchTestcases() {
-  const res = await fetch("/api/testcases");
-  if (!res.ok) throw new Error("Failed to load MiniSQL testcases");
-  return res.json();
+  if (!useBrowserFallback) {
+    try {
+      return await fetchJsonSafe("/api/testcases");
+    } catch {
+      useBrowserFallback = true;
+    }
+  }
+  return { testcases: BUNDLED_TESTCASES };
 }
 
-/** Compiles MiniSQL source code live through minisql.Main. */
+/** Compiles MiniSQL live via Java backend locally, or browser engine on Vercel. */
 export async function compileSource(source) {
-  const res = await fetch("/api/compile", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ source }),
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.error || "Compilation request failed");
+  if (!useBrowserFallback) {
+    try {
+      return await fetchJsonSafe("/api/compile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source }),
+      });
+    } catch {
+      useBrowserFallback = true;
+    }
   }
-  return data;
+  return compileInBrowser(source);
 }
 
-/** Runs all 15 testcases through the untouched Java compiler backend. */
+/** Runs all 15 testcases via Java backend locally, or browser engine on Vercel. */
 export async function runTestSuite() {
-  const res = await fetch("/api/run-tests", {
-    method: "POST",
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.error || "Test suite run failed");
+  if (!useBrowserFallback) {
+    try {
+      return await fetchJsonSafe("/api/run-tests", { method: "POST" });
+    } catch {
+      useBrowserFallback = true;
+    }
   }
-  return data;
+  return runTestSuiteInBrowser();
 }
